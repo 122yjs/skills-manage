@@ -274,3 +274,38 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting and data-handling not
 ## License
 
 This project is licensed under the Apache License 2.0. See [LICENSE](LICENSE).
+
+### 로컬 CLI (`skillsctl`)
+
+데스크톱 앱을 한 번 실행해 DB를 초기화한 뒤, 앱과 같은 보관함을 터미널에서
+관리할 수 있습니다. 현재 설치 경로는 DB의 에이전트 설정을 그대로 사용합니다.
+DB는 사용자 홈의 `~/.skillsmanage/db.sqlite`를 기본으로 찾으며,
+별도 환경에서는 명령 앞에 `--db PATH`를 지정할 수 있습니다.
+
+Rust와 운영체제별 Tauri 빌드 도구가 준비되면 저장소 루트에서 빌드합니다.
+초기화가 끝난 뒤에는 데스크톱 앱을 켜둘 필요가 없습니다. 생성한 실행 파일을
+PATH에 있는 디렉터리에 두면 저장소 밖에서도 `skillsctl`로 실행할 수 있습니다.
+
+```sh
+cargo build --locked --release --manifest-path src-tauri/Cargo.toml --bin skillsctl
+./src-tauri/target/release/skillsctl --help
+```
+
+Windows의 실행 파일에는 `.exe`가 붙습니다. 현재 CLI 빌드와 실제 동작은
+macOS Apple Silicon에서 확인했습니다.
+
+```sh
+skillsctl list
+skillsctl list --agent claude-code
+skillsctl install my-skill --agent claude-code
+skillsctl manual my-skill --agent claude-code
+skillsctl uninstall my-skill --agent claude-code
+skillsctl rescan
+```
+
+- `my-skill` 대신 `list`에 나온 ID를 사용합니다. 일반 명령의 성공 결과는 JSON입니다.
+- Claude Code에서 설치 직후부터 직접 호출만 허용하려면 `install`에
+  `--manual`을 추가합니다. 보관함 원본은 수정하지 않습니다.
+- `uninstall`은 해당 플랫폼에 설치한 사본이나 링크만 제거합니다.
+  이미 정한 Claude 수동 호출 설정은 재설치에도 적용되도록 남깁니다.
+- 같은 스킬을 데스크톱과 CLI 양쪽에서 동시에 변경하지 마세요.
