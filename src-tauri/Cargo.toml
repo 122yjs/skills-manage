@@ -5,6 +5,7 @@ description = "AI Agent Skills Manager"
 authors = ["iamzhihuix"]
 license = "Apache-2.0"
 edition = "2021"
+default-run = "skills-manage"
 
 [lib]
 name = "skills_manage_lib"

@@ -505,6 +505,27 @@ fn set_json_override(
     Ok(())
 }
 
+/// Claude 사용자 설정으로 직접 호출만 허용한다. Vault 원본은 수정하지 않는다.
+pub(crate) fn set_claude_manual_only(agent: &Agent, name: &str) -> Result<(), String> {
+    let path = config_path_for_claude(agent)?;
+    let original = match fs::read_to_string(&path) {
+        Ok(text) => Some(text),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error.to_string()),
+    };
+    let mut doc = json_document(original.as_deref())?;
+    match json_override(&doc, name)?.as_deref() {
+        Some("user-invocable-only") => return Ok(()),
+        Some("off") => {
+            return Err("Claude에서 꺼둔 스킬입니다. 먼저 기존 설정을 확인하세요.".into())
+        }
+        _ => {}
+    }
+    set_json_override(&mut doc, name, Some("user-invocable-only"))?;
+    let text = serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?;
+    write_atomic(&path, &(text + "\n"))
+}
+
 fn json_string_list(document: &JsonValue, key: &str, label: &str) -> Result<Vec<String>, String> {
     let Some(values) = document.get(key) else {
         return Ok(Vec::new());
